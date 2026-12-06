@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import importlib.util
 from pathlib import Path
 import re
 import shutil
@@ -13,15 +12,9 @@ import subprocess
 import tempfile
 import textwrap
 import time
-import os
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-TOOLS = Path(os.environ["TOOLS_ROOT"])
-SPEC = importlib.util.spec_from_file_location("shared_addon_package", TOOLS / "helpers/addon-package.py")
-package = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(package)
-MANIFEST = ROOT / "package.files"
 FIXTURE = Path(__file__).resolve().parent / "web"
 
 ADDON_DIR = "@aviorstudio_gd-audio"
@@ -114,16 +107,20 @@ def write_scripts(project: Path) -> None:
             shutil.copyfile(path, project / path.name)
 
 
+def verify(archive: Path, installed: Path | None = None) -> None:
+    args = ["akros", "package", "--verify-addon", str(archive)]
+    if installed is not None:
+        args.extend(["--installed", str(installed)])
+    subprocess.run(args, cwd=ROOT, timeout=30, check=True)
+
+
 def install(archive: Path, project: Path) -> Path:
-    package.verify(archive, MANIFEST, source=ROOT / "addon")
+    verify(archive)
     addon = project / "addons" / ADDON_DIR
     addon.mkdir(parents=True)
     with zipfile.ZipFile(archive) as source:
         source.extractall(addon)
-    package_files = set(package.manifest_files(MANIFEST))
-    installed = {path.relative_to(addon).as_posix() for path in addon.rglob("*") if path.is_file()}
-    if installed != package_files:
-        raise RuntimeError(f"installed tree mismatch: {sorted(installed)}")
+    verify(archive, addon)
     return addon
 
 
@@ -140,7 +137,7 @@ def main() -> None:
     parser.add_argument("--web-output", type=Path)
     args = parser.parse_args()
     archive = args.archive.resolve()
-    package.verify(archive, MANIFEST, source=ROOT / "addon")
+    verify(archive)
     with tempfile.TemporaryDirectory(prefix="gd-audio-installed-") as temporary:
         project = Path(temporary)
         write_project(project)
@@ -165,7 +162,7 @@ def main() -> None:
         assert_setting(project, "GdAudio=", False)
         assert_setting(project, "plugin_owns_autoload", False)
         run(editor + ["--quit-after", "120"])
-        package.verify(archive, MANIFEST, source=ROOT / "addon", installed=addon)
+        verify(archive, addon)
         print(f"INSTALLED_TREE_SHA256={tree_digest(addon)}")
 
     with tempfile.TemporaryDirectory(prefix="gd-audio-consumer-owned-") as temporary:
