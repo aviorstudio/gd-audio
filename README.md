@@ -1,4 +1,4 @@
-<!-- Generated from private documentation source. Do not edit directly. Source SHA256: bb970df86b2e22bee436279526ce4a6e305db1e52a44e29d5b9c9bb44b5dd97a -->
+<!-- Generated from private documentation source. Do not edit directly. Source SHA256: 4b4174ea7b6043a26cc6d56ac9a69badbec692b705147b9fb73a72005f0b1bea -->
 
 # gd-audio
 
@@ -86,7 +86,7 @@ See `LICENSE`.
 
 ## Contributor checks
 
-Install [mise](https://mise.jdx.dev/), then use the pinned cookbook entrypoint:
+Install [mise](https://mise.jdx.dev/), then prepare the locked SDKs and run the project tasks.
 
 ```sh
 mise run setup
@@ -94,6 +94,6 @@ mise run build
 mise run test
 ```
 
-`mise.toml` pins SDK versions and reviewed engine/template checksums. `cookbook.toml` declares native package inputs, fixture exports and test groups; the generated `mise.toml` task block loads the exact shared cookbook revision. `mise run build` packages and validates the closed addon payload and exports its installed Web fixture. Tests use those existing artifacts and never build or install dependencies.
+`mise.toml` pins SDK versions with reviewed engine and template checksums. Akros verifies the release pin and packages the closed file list in `package.files`. `mise run build` packages and validates the closed addon payload and exports its installed Web fixture. Tests use those existing artifacts and never build or install dependencies.
 
 Use `mise run test:lint`, `mise run test:unit`, `mise run test:integration` and `mise run test:security` for individual groups. The unit suite retains the native assertion reach and failure controls; integration covers installed editor lifecycle and consumer autoload ownership. `mise run fmt` formats native GDScript, `mise run clean` removes declared generated outputs, and `mise run help` describes the supported commands. Build and test receipts remain in `.artifacts/verification`.
